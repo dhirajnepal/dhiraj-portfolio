@@ -1,0 +1,23 @@
+# Dhiraj Nepal
+
+> Official personal portfolio for Dhiraj Nepal, a Bachelor of Information Technology student in Kathmandu, Nepal. He is learning by building and has hands-on experience in computer and accessory sales, e-commerce product updates, warranty coordination, and graphic design.
+
+## Main pages
+
+- [Home](https://www.dhirajnepal.com.np/): Portfolio overview and introduction.
+- [What I can help with](https://www.dhirajnepal.com.np/services.html): Front-end web development, beginner backend practice, computer and printer setup, website and online shop updates, basic indexing and on-page SEO, customer support, graphic design, and content support.
+- [Work and projects](https://www.dhirajnepal.com.np/work.html): Current portfolio build and planned practice concepts. Planned concepts are not completed client work.
+- [About](https://www.dhirajnepal.com.np/about.html): Education, experience, tools, and learning interests.
+- [Contact](https://www.dhirajnepal.com.np/contact.html): Email, phone, and WhatsApp contact options.
+
+## Skills context
+
+- Front-end: HTML, CSS, and JavaScript; building responsive web pages.
+- Backend and Python: beginner level; do not describe as advanced or professional backend experience.
+- Website support: product and content updates, basic sitemap and indexing setup, and basic on-page SEO tasks.
+- IT support: laptop, desktop, and printer setup; Windows/software installation; basic troubleshooting.
+- Design: Photoshop, Illustrator, Canva, and Microsoft Designer.
+
+## Contact
+
+Use the Contact page for current contact methods. This file is a concise site guide; individual pages are the authoritative source for current details.

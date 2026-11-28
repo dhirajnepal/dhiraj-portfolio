@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Allow ChatGPT search crawler
+User-agent: OAI-SearchBot
+Allow: /
+
+# Sitemap discovery
+Sitemap: https://www.dhirajnepal.com.np/sitemap.xml
