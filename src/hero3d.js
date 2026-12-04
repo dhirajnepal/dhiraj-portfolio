@@ -2,14 +2,14 @@
 import {
   Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial,
   BoxGeometry, PlaneGeometry, TorusGeometry, IcosahedronGeometry, OctahedronGeometry, CylinderGeometry,
-  EdgesGeometry, LineSegments, LineBasicMaterial, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial,
-  CanvasTexture, Sprite, SpriteMaterial, AmbientLight, DirectionalLight, PointLight, AdditiveBlending, SRGBColorSpace,
+  CanvasTexture, AmbientLight, DirectionalLight, SRGBColorSpace, PMREMGenerator, ACESFilmicToneMapping,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const stage = document.querySelector('#stage');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const MINT = 0x8fd3b4, ORANGE = 0xf2a276, VIOLET = 0xb3a4e0;
+const MINT = 0x5fae8c, ORANGE = 0xe8905f, VIOLET = 0x9a88d4;
 
 const renderer = new WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -19,11 +19,11 @@ stage.appendChild(renderer.domElement);
 const scene = new Scene();
 const camera = new PerspectiveCamera(34, 1, 0.1, 100);
 const world = new Group();
-scene.add(world, new AmbientLight(0xffffff, 0.9));
-const sun = new DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 6);
-const warm = new PointLight(ORANGE, 30); warm.position.set(-4, 1, 2);
-const cool = new PointLight(MINT, 30); cool.position.set(4, -1, 1);
-scene.add(sun, warm, cool);
+renderer.toneMapping = ACESFilmicToneMapping;
+scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // soft studio reflections
+scene.environmentIntensity = 0.75;
+const sun = new DirectionalLight(0xffffff, 1.4); sun.position.set(3, 5, 6);
+scene.add(world, new AmbientLight(0xffffff, 0.35), sun);
 
 const std = (color, extra) => new MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.45, ...extra });
 const canvasTexture = (w, h, draw) => {
@@ -33,31 +33,127 @@ const canvasTexture = (w, h, draw) => {
   return t;
 };
 
-// Laptop with a code screen
+// Laptop: aluminium unibody, real key layout, live code editor on screen
 const laptop = new Group();
-const body = std(0x9fb4ad, { metalness: 0.7, roughness: 0.3 });
-laptop.add(new Mesh(new RoundedBoxGeometry(3.2, 0.14, 2.15, 4, 0.06), body));
-const keyGeo = new BoxGeometry(0.19, 0.035, 0.17), keyMat = std(0x132523);
-for (let r = 0; r < 5; r++) for (let c = 0; c < 12; c++) {
-  const key = new Mesh(keyGeo, keyMat); key.position.set(-1.32 + c * 0.24, 0.08, -0.72 + r * 0.22); laptop.add(key);
-}
-const pad = new Mesh(new BoxGeometry(0.9, 0.01, 0.5), std(0x83999a)); pad.position.set(0, 0.075, 0.69); laptop.add(pad);
+const alu = std(0xc9ced1, { metalness: 0.92, roughness: 0.3 });
+const dark = std(0x16191b, { metalness: 0.2, roughness: 0.55 });
+const box = (w, h, d, r, mat, x = 0, y = 0, z = 0, parent = laptop) => {
+  const mesh = new Mesh(new RoundedBoxGeometry(w, h, d, 4, r), mat);
+  mesh.position.set(x, y, z); parent.add(mesh); return mesh;
+};
+const flat = (w, h, map, extra) => new Mesh(new PlaneGeometry(w, h),
+  new MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false, ...extra }));
 
-const screenTexture = canvasTexture(1024, 640, (g, w, h) => {
-  g.fillStyle = '#0a1716'; g.fillRect(0, 0, w, h);
-  ['#e39d7b', '#c9d7ac', '#8fd3b4'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(44 + i * 34, 40, 10, 0, 7); g.fill(); });
-  g.font = '500 38px monospace';
-  [['const dhiraj = {', '#f2a276'], ["  role: 'BIT student',", '#eaf3ee'], ["  city: 'Kathmandu',", '#eaf3ee'],
-    ["  builds: ['web', 'design'],", '#8fd3b4'], ["  helps: 'IT support',", '#8fd3b4'], ['  learning: true,', '#b3a4e0'], ['};', '#f2a276']]
-    .forEach(([text, col], i) => { g.fillStyle = col; g.fillText(text, 54, 140 + i * 68); });
+box(3.6, 0.13, 2.42, 0.06, alu);
+box(3.16, 0.012, 1.22, 0.006, std(0x8d9498, { metalness: 0.8, roughness: 0.45 }), 0, 0.066, -0.37); // keyboard well
+
+const rows = [
+  { d: 0.12, keys: ['esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'del'] },
+  { keys: ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', ['⌫', 1.6]] },
+  { keys: [['tab', 1.6], 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'] },
+  { keys: [['caps', 1.85], 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", ['enter', 1.85]] },
+  { keys: [['shift', 2.4], 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', ['shift', 2.4]] },
+  { keys: ['fn', 'ctrl', 'alt', ['cmd', 1.25], ['', 5.4], ['cmd', 1.25], 'alt', '←', '↕', '→'] },
+];
+const KW = 3.08, KD = 1.16, legends = document.createElement('canvas');
+legends.width = 1540; legends.height = 580;
+const lg = legends.getContext('2d');
+lg.fillStyle = '#e6ecea'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.font = '500 30px sans-serif';
+const keyMat = std(0x1b1f21, { metalness: 0.15, roughness: 0.5 }), keyGeos = {};
+let z = -0.95;
+rows.forEach(({ d = 0.19, keys }) => {
+  const list = keys.map((k) => (Array.isArray(k) ? k : [k, 1]));
+  const unit = KW / list.reduce((sum, k) => sum + k[1], 0);
+  let x = -KW / 2;
+  list.forEach(([label, units]) => {
+    const w = units * unit - 0.028, id = `${w.toFixed(3)}x${d}`;
+    keyGeos[id] ||= new RoundedBoxGeometry(w, 0.035, d - 0.025, 2, 0.014);
+    const key = new Mesh(keyGeos[id], keyMat); key.position.set(x + (units * unit) / 2, 0.088, z + d / 2); laptop.add(key);
+    lg.fillText(label, (x + (units * unit) / 2 + KW / 2) * 500, (z + d / 2 + 0.95) * 500);
+    x += units * unit;
+  });
+  z += d;
 });
-const lid = new Group(); lid.position.set(0, 0.07, -1.05); lid.rotation.x = -0.18;
-const shell = new Mesh(new RoundedBoxGeometry(3.2, 2.1, 0.09, 4, 0.04), body); shell.position.y = 1.05;
-const screen = new Mesh(new PlaneGeometry(3.0, 1.875), new MeshBasicMaterial({ map: screenTexture, toneMapped: false }));
-screen.position.set(0, 1.06, 0.047);
-lid.add(shell, screen); laptop.add(lid);
-laptop.position.y = -0.9;
+const legendMap = new CanvasTexture(legends); legendMap.colorSpace = SRGBColorSpace; legendMap.anisotropy = 8;
+const legendPlane = flat(KW, KD, legendMap); legendPlane.rotation.x = -Math.PI / 2; legendPlane.position.set(0, 0.107, -0.37); laptop.add(legendPlane);
+
+box(1.34, 0.008, 0.78, 0.004, std(0xaeb5b8, { metalness: 0.85, roughness: 0.35 }), 0, 0.067, 0.72); // trackpad
+box(0.55, 0.045, 0.03, 0.012, std(0x8d9498, { metalness: 0.8 }), 0, 0.045, 1.2); // opening notch
+for (const side of [-1, 1]) for (let i = 0; i < 3; i++) box(0.012, 0.04, 0.13, 0.005, dark, side * 1.8, 0, -0.75 + i * 0.22);
+const hinge = new Mesh(new CylinderGeometry(0.055, 0.055, 2.7, 24), dark); hinge.rotation.z = Math.PI / 2; hinge.position.set(0, 0.07, -1.18); laptop.add(hinge);
+
+// Screen content, typed out line by line
+const display = document.createElement('canvas'); display.width = 1440; display.height = 900;
+const screenMap = new CanvasTexture(display); screenMap.colorSpace = SRGBColorSpace; screenMap.anisotropy = 8;
+const code = [
+  [['const ', '#c792ea'], ['dhiraj', '#82aaff'], [' = {', '#d6deeb']],
+  [['  role: ', '#d6deeb'], ["'BIT student'", '#ecc48d'], [',', '#d6deeb']],
+  [['  city: ', '#d6deeb'], ["'Kathmandu'", '#ecc48d'], [',', '#d6deeb']],
+  [['  builds: [', '#d6deeb'], ["'web'", '#ecc48d'], [', ', '#d6deeb'], ["'design'", '#ecc48d'], ['],', '#d6deeb']],
+  [['  helps: ', '#d6deeb'], ["'IT support'", '#ecc48d'], [',', '#d6deeb']],
+  [['  learning: ', '#d6deeb'], ['true', '#ff9d76'], [',', '#d6deeb']],
+  [['};', '#d6deeb']],
+  [['', '#d6deeb']],
+  [['dhiraj', '#82aaff'], ['.', '#d6deeb'], ['build', '#7fdbca'], ['(', '#d6deeb'], ["'something useful'", '#ecc48d'], [');', '#d6deeb']],
+];
+const total = code.reduce((n, line) => n + line.reduce((m, [t]) => m + t.length, 0), 0);
+let typed = -1;
+function drawScreen(chars) {
+  if (chars === typed) return;
+  typed = chars;
+  const g = display.getContext('2d');
+  const fill = (color, x, y, w, h, r = 0) => { g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  fill('#0f1f1d', 0, 0, 1440, 900);
+  fill('#182d2a', 0, 0, 1440, 62);
+  ['#ff6f61', '#f5bf4f', '#61c554'].forEach((c, i) => fill(c, 28 + i * 36, 21, 20, 20, 10));
+  g.font = '500 24px monospace'; g.fillStyle = '#9fb8b0'; g.fillText('dhiraj-portfolio — index.js', 520, 40);
+  fill('#132522', 0, 62, 270, 838);
+  ['index.html', 'about.html', 'index.js', 'styles.css', 'hero3d.js'].forEach((f, i) => {
+    if (f === 'index.js') fill('#24423c', 12, 103 + i * 56, 246, 44, 8);
+    g.fillStyle = f === 'index.js' ? '#ffffff' : '#8aa59d'; g.fillText(f, 36, 133 + i * 56);
+  });
+  g.font = '500 33px monospace';
+  let left = chars;
+  code.forEach((line, row) => {
+    const y = 140 + row * 66;
+    g.fillStyle = '#4c6b63'; g.fillText(String(row + 1), 300, y);
+    let x = 356;
+    line.forEach(([text, color]) => {
+      const part = text.slice(0, Math.max(0, left)); left -= text.length;
+      g.fillStyle = color; g.fillText(part, x, y); x += g.measureText(part).width;
+      if (left <= 0 && left + text.length > 0) fill('#8fd3b4', x + 2, y - 30, 14, 38);
+    });
+  });
+  fill('#f7f6f1', 1040, 100, 372, 600, 18); // live preview of this site
+  g.fillStyle = '#172c2b'; g.font = '600 28px serif'; g.fillText('DN.', 1068, 150);
+  g.font = '500 58px serif'; g.fillText('Learning by', 1068, 262); g.fillText('building.', 1068, 326);
+  fill('#cbd8d2', 1068, 366, 300, 14, 7); fill('#cbd8d2', 1068, 396, 240, 14, 7);
+  fill('#172c2b', 1068, 442, 168, 52, 26);
+  fill('#cbe5d5', 1068, 528, 146, 140, 16); fill('#f7dfcf', 1230, 528, 146, 140, 16);
+  fill('#234d46', 270, 840, 1170, 60); g.fillStyle = '#e8f4ee'; g.font = '500 24px monospace'; g.fillText('● live preview ready', 300, 878);
+  screenMap.needsUpdate = true;
+}
+drawScreen(reduced ? total : 0);
+
+const lid = new Group(); lid.position.set(0, 0.09, -1.17); laptop.add(lid);
+box(3.6, 2.34, 0.075, 0.035, alu, 0, 1.18, 0, lid);
+box(3.52, 2.26, 0.02, 0.008, std(0x0b0d0e, { metalness: 0.4, roughness: 0.15 }), 0, 1.18, 0.037, lid); // bezel glass
+const screen = new Mesh(new PlaneGeometry(3.38, 2.11), new MeshBasicMaterial({ map: screenMap, toneMapped: false }));
+screen.position.set(0, 1.19, 0.049); lid.add(screen);
+const cam = new Mesh(new CylinderGeometry(0.016, 0.016, 0.004, 16), std(0x2c4a55)); cam.rotation.x = Math.PI / 2; cam.position.set(0, 2.275, 0.05); lid.add(cam);
+const mark = flat(0.8, 0.8, canvasTexture(256, 256, (g) => { g.fillStyle = '#4a5558'; g.font = '600 130px serif'; g.textAlign = 'center'; g.fillText('DN.', 128, 172); }));
+mark.rotation.y = Math.PI; mark.position.set(0, 1.18, -0.039); lid.add(mark);
+const OPEN = -0.24, SHUT = Math.PI / 2;
+lid.rotation.x = reduced ? OPEN : SHUT;
+
+laptop.position.y = -0.85;
 world.add(laptop);
+const shadow = flat(5.8, 4.2, canvasTexture(256, 256, (g) => {
+  const grad = g.createRadialGradient(128, 128, 10, 128, 128, 126);
+  grad.addColorStop(0, 'rgba(23,44,43,.34)'); grad.addColorStop(1, 'rgba(23,44,43,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+}));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.06; world.add(shadow);
 
 // Floating objects, one per kind of work
 const floaters = [];
@@ -73,55 +169,35 @@ for (let i = -2; i <= 2; i++) for (const side of [-1, 1]) {
   const b = new Mesh(pinGeo, pinMat); b.position.set(side * 0.38, i * 0.11, 0); b.rotation.z = Math.PI / 2;
   chip.add(a, b);
 }
-float(chip, -2.05, 1.05, 0.2, 0.5);
+float(chip, -2.35, 1.35, 0.1, 0.5);
 
 const windowCard = (label, accent) => new Mesh(new PlaneGeometry(1.05, 0.7), new MeshBasicMaterial({
   transparent: true, side: 2, toneMapped: false,
   map: canvasTexture(420, 280, (g, w, h) => {
-    g.fillStyle = 'rgba(234,243,238,.96)'; g.beginPath(); g.roundRect(0, 0, w, h, 28); g.fill();
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#cdd8d0'; g.lineWidth = 6; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 28); g.fill(); g.stroke();
     g.fillStyle = accent; g.fillRect(34, 40, 110, 22);
     g.fillStyle = '#172c2b'; g.font = '600 62px serif'; g.fillText(label, 34, 150);
     g.fillStyle = '#b9c9c1'; g.fillRect(34, 190, 350, 18); g.fillRect(34, 226, 250, 18);
   }),
 }));
-float(windowCard('</> Web', '#f2a276'), 2.0, 1.2, -0.2, 0);
-float(windowCard('Design', '#b3a4e0'), -2.1, -0.35, 0.9, 0);
+float(windowCard('</> Web', '#f2a276'), 2.3, 1.55, -0.3, 0);
+float(windowCard('Design', '#b3a4e0'), -2.35, -0.05, 1.0, 0);
 
 const pencil = new Group();
 pencil.add(new Mesh(new CylinderGeometry(0.11, 0.11, 0.9, 6), std(ORANGE)));
 const tip = new Mesh(new CylinderGeometry(0.11, 0, 0.25, 6), std(0xeaf3ee)); tip.position.y = -0.575; pencil.add(tip);
 pencil.rotation.z = 0.7;
-float(pencil, 2.15, -0.2, 0.7, 0.6);
+float(pencil, 2.6, -0.4, 1.0, 0.6);
 
-float(new Mesh(new IcosahedronGeometry(0.24), std(VIOLET, { flatShading: true })), 0.9, 2.15, -0.8, 0.8);
-float(new Mesh(new OctahedronGeometry(0.2), std(ORANGE, { flatShading: true })), -0.95, 2.1, -0.4, 1);
-const wire = new LineSegments(new EdgesGeometry(new IcosahedronGeometry(2.75, 1)),
-  new LineBasicMaterial({ color: 0x1d3f36, depthTest: false, depthWrite: false }));
-wire.renderOrder = -1; // always behind the objects
-world.add(wire);
-
-const rings = [[2.75, MINT, 1.35], [3.05, ORANGE, 1.9]].map(([r, color, tilt]) => {
+float(new Mesh(new IcosahedronGeometry(0.24), std(VIOLET, { flatShading: true })), 0.9, 2.45, -0.8, 0.8);
+float(new Mesh(new OctahedronGeometry(0.2), std(ORANGE, { flatShading: true })), -0.95, 2.4, -0.4, 1);
+const rings = [[2.7, MINT, 1.45], [2.85, ORANGE, 1.75]].map(([r, color, tilt]) => {
   const ring = new Mesh(new TorusGeometry(r, 0.008, 8, 160), new MeshBasicMaterial({ color, transparent: true, opacity: 0.5 }));
   ring.rotation.x = tilt; world.add(ring); return ring;
 });
 
-const glow = new Sprite(new SpriteMaterial({
-  blending: AdditiveBlending, depthWrite: false,
-  map: canvasTexture(256, 256, (g) => {
-    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    grad.addColorStop(0, 'rgba(90,200,160,.38)'); grad.addColorStop(1, 'rgba(90,200,160,0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
-  }),
-}));
-glow.scale.set(8, 8, 1); glow.position.z = -2; scene.add(glow);
-
-const dots = [];
-for (let i = 0; i < 320; i++) dots.push((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 12, -Math.random() * 7 + 1);
-const starGeo = new BufferGeometry(); starGeo.setAttribute('position', new Float32BufferAttribute(dots, 3));
-const stars = new Points(starGeo, new PointsMaterial({ color: 0xcfe9dd, size: 0.025, transparent: true, opacity: 0.7 }));
-scene.add(stars);
-
 // Interaction: mouse parallax, drag to rotate, scroll to turn
+let born = null;
 let px = 0, py = 0, drag = 0, lastX = null, visible = true, running = false;
 addEventListener('pointermove', (e) => {
   px = e.clientX / innerWidth - 0.5; py = e.clientY / innerHeight - 0.5;
@@ -134,15 +210,15 @@ function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
-  camera.position.set(0, 1.1, Math.max(10.2, 9.6 / camera.aspect));
-  camera.lookAt(0, 0.25, 0);
+  camera.position.set(0, 2.5, Math.max(10.4, 10.2 / camera.aspect));
+  camera.lookAt(0, 0.3, 0);
   camera.updateProjectionMatrix();
   render(0);
 }
 
 function render(ms) {
   const t = ms / 1000, turn = Math.min(scrollY / innerHeight, 1.5);
-  const targetY = -0.32 + drag + (reduced ? 0 : Math.sin(t * 0.35) * 0.18 + px * 0.5 + turn * 1.1);
+  const targetY = -0.38 + drag + (reduced ? 0 : Math.sin(t * 0.35) * 0.18 + px * 0.5 + turn * 1.1);
   world.rotation.y += (targetY - world.rotation.y) * (ms ? 0.07 : 1);
   world.rotation.x += ((reduced ? 0 : py * 0.2) - world.rotation.x) * (ms ? 0.07 : 1);
   floaters.forEach(({ obj, y, spin, phase }) => {
@@ -150,7 +226,13 @@ function render(ms) {
     if (spin) obj.rotation.y = t * spin; else obj.rotation.y = Math.sin(t * 0.7 + phase) * 0.35 - world.rotation.y * 0.7;
   });
   rings[0].rotation.z = t * 0.15; rings[1].rotation.z = -t * 0.1;
-  wire.rotation.y = t * 0.06; stars.rotation.z = t * 0.008;
+  if (!reduced) {
+    born ??= ms || null;
+    const age = born ? (ms - born) / 1000 : 0;
+    const open = 1 - (1 - Math.min(age / 1.5, 1)) ** 3; // lid opens on arrival
+    lid.rotation.x = SHUT + (OPEN - SHUT) * open;
+    drawScreen(Math.min(total, Math.max(0, Math.floor((age - 1.1) * 28))));
+  }
   renderer.render(scene, camera);
 }
 
