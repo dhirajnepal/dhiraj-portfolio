@@ -37,3 +37,21 @@
 }
 .primary-nav .nav-contact.current{color:#fff}
 .enquiry[hidden]{display:none}
+/* 3D style */
+.button-dark,.button-whatsapp{box-shadow:0 5px 0 #081514}
+.button-whatsapp{box-shadow:0 5px 0 #0c4c34}
+.button-dark:hover{box-shadow:0 8px 0 #081514,0 16px 26px #172c2b30}
+.button-whatsapp:hover{box-shadow:0 8px 0 #0c4c34,0 16px 26px #172c2b30}
+.button-dark:active,.button-whatsapp:active{transform:translateY(3px);box-shadow:0 2px 0 #081514}
+.service-card,.detail-card,.contact-card,.project-card{box-shadow:0 1px 0 #fff inset,0 6px 0 #d3ddd3,0 18px 30px #172c2b14}
+.photo-frame{box-shadow:14px 18px 0 #cbe5d5,0 40px 70px #193c3340}
+.has-js .hero-visual.reveal.visible{transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:opacity .7s,transform .2s ease-out}
+.hero-visual .orbit-one{transform:translateZ(-70px) rotate(-22deg)}
+.hero-visual .orbit-two{transform:translateZ(-40px) rotate(43deg)}
+.hero-visual .photo-frame{transform:translateZ(20px) rotate(2deg)}
+.hero-visual .photo-label{transform:translateZ(80px)}
+.hero-visual .floating-note{transform:translateZ(65px) rotate(-3deg)}
+.hero-visual .visual-star{transform:translateZ(100px)}
+.has-js .tilt.tilting{transform:perspective(800px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-6px);transition:transform .1s ease-out}
+@media(hover:none){.hero-visual .photo-frame{animation:sway 7s ease-in-out infinite}}
+@keyframes sway{0%,100%{transform:perspective(900px) rotateY(-9deg) rotate(2deg)}50%{transform:perspective(900px) rotateY(9deg) rotate(2deg)}}
