@@ -37,8 +37,19 @@ if ('IntersectionObserver' in window) {
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12 });
+  }, { rootMargin: '0px 0px -40px 0px' });
   revealItems.forEach((item) => revealObserver.observe(item));
 } else {
   revealItems.forEach((item) => item.classList.add('visible'));
+}
+
+const enquiry = document.querySelector('#enquiry');
+if (enquiry) {
+  enquiry.hidden = false;
+  enquiry.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(enquiry);
+    const text = `Hi Dhiraj, I'm ${data.get('name').trim()}. I need help with: ${data.get('topic')}.\n\n${data.get('message').trim()}`;
+    window.open(`https://wa.me/9779764569850?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  });
 }
